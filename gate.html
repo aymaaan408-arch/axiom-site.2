@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AXIOM TXT</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#02030a;--card:#080d22;--line:#16255e;--blue:#3d7bff;--blue2:#1f4fd8;--ice:#d6e4ff;--mute:#7f93cc;--ok:#35e0a1}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:flex;justify-content:center;padding:32px 16px 28px;color:var(--ice);font-family:"Cairo",system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;background:var(--bg) radial-gradient(520px 320px at 50% -60px,#1a3f9955,transparent 70%) no-repeat}
+main{width:100%;max-width:440px}
+.logo{display:block;width:104px;height:104px;border-radius:50%;object-fit:cover;margin:0 auto 16px;border:2px solid var(--blue);box-shadow:0 0 46px #3d7bff70}
+h1{font-size:30px;font-weight:800;line-height:1.3;text-align:center;margin:0 0 8px}
+p.lead{text-align:center;color:var(--mute);font-size:15px;margin:0 auto 26px;max-width:320px;line-height:1.8}
+.ch{display:grid;grid-template-columns:92px 1fr;gap:6px 16px;align-items:center;background:var(--card);border:1.5px solid var(--line);border-radius:26px;padding:14px;margin-bottom:14px;transition:border-color .25s}
+.ch img{width:92px;height:92px;border-radius:24px;object-fit:cover;background:var(--line);border:1.5px solid var(--blue);box-shadow:0 0 22px #3d7bff40}
+.n{font-size:19px;font-weight:700;line-height:1.3}
+.pi{display:block;width:28px;height:28px;margin-top:6px}
+.ch .pi img{width:28px;height:28px;border-radius:8px;object-fit:cover;display:block;border:0;box-shadow:none;background:none}
+.ch button{grid-column:1/-1;margin-top:8px;border:0;border-radius:999px;padding:12px;font:700 16px "Cairo",system-ui,sans-serif;color:#fff;cursor:pointer;background:linear-gradient(135deg,var(--blue),var(--blue2))}
+.ch button:focus-visible,#go:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.ch.wait button{background:var(--line);color:var(--mute);cursor:default}
+.ch.done{border-color:var(--ok)}
+.ch.done button{background:transparent;border:1.5px solid var(--ok);color:var(--ok);cursor:default}
+.bar{height:8px;background:var(--line);border-radius:99px;margin:22px 0 8px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,var(--blue2),var(--blue));transition:width .35s}
+.cnt{text-align:center;color:var(--mute);font-size:14px;margin-bottom:16px;min-height:22px}
+#go{width:100%;border:0;border-radius:999px;padding:16px;font:800 18px "Cairo",system-ui,sans-serif;background:var(--line);color:var(--mute);cursor:not-allowed}
+#go.on{color:#fff;cursor:pointer;background:linear-gradient(135deg,var(--blue),var(--blue2));box-shadow:0 8px 30px #3d7bff55}
+#code{width:100%;margin-bottom:12px;background:var(--card);border:1.5px solid var(--line);border-radius:999px;padding:14px;text-align:center;color:var(--ice);font:600 16px "Cairo",system-ui,sans-serif}
+footer{text-align:center;color:var(--mute);font-size:13px;margin-top:26px}
+@media (prefers-reduced-motion:reduce){.bar i,.ch{transition:none}}
+</style>
+</head>
+<body>
+<main>
+  <img class="logo" id="logo" src="logo.png" alt="AXIOM TXT">
+  <h1>اشترك لفتح التحميل</h1>
+  <p class="lead" id="lead">اضغط اشترك في كل قناة وانتظر ثواني حتى تظهر علامة تم</p>
+  <div id="list"></div>
+  <div class="bar"><i id="fill"></i></div>
+  <div class="cnt" id="cnt"></div>
+  <input id="code" type="text" placeholder="كلمة السر" autocomplete="off" style="display:none">
+  <button id="go" type="button">تحميل التطبيق</button>
+  <footer>جميع الحقوق محفوظة AXIOM TXT</footer>
+</main>
+<script>
+var ID = location.pathname.split("/").filter(Boolean).pop();
+var WAIT = 6, CH = [], done = [], DATA = null;
+var KEY = "axiom_done_" + ID;
+var ICONS = {
+  youtube: '<svg viewBox="0 0 28 28" width="28" height="28"><rect x="1" y="5" width="26" height="18" rx="6" fill="#ff1f1f"/><path d="M11.5 10v8l7-4z" fill="#fff"/></svg>',
+  telegram: '<svg viewBox="0 0 28 28" width="28" height="28"><circle cx="14" cy="14" r="13" fill="#2aa6e0"/><path d="M6.5 13.6l14-5.4c.6-.2 1.2.2 1 1l-2.4 11.2c-.2.8-.7 1-1.4.6l-3.8-2.8-1.8 1.8c-.2.2-.4.4-.8.4l.3-3.9 7.1-6.4c.3-.3-.1-.4-.5-.2l-8.8 5.5-3.8-1.2c-.8-.3-.8-.8.2-1.2z" fill="#fff"/></svg>',
+  whatsapp: '<svg viewBox="0 0 28 28" width="28" height="28"><circle cx="14" cy="14" r="13" fill="#25d366"/><path d="M14 6.5a7.5 7.5 0 0 0-6.4 11.4L6.5 21.5l3.7-1a7.5 7.5 0 1 0 3.8-14z" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/><path d="M11.3 11.2c.2-.5.5-.5.8-.4l.6 1.4c0 .3-.5.8-.5.8.5 1 1.3 1.8 2.3 2.3 0 0 .5-.6.8-.6l1.4.7c.1.3 0 .8-.5 1.2-1 .8-2.7.3-4.3-1.1s-2.1-3.3-.6-4.3z" fill="#fff"/></svg>'
+};
+var BADGE = {instagram:["#e1306c","IG"],tiktok:["#161616","TT"],facebook:["#1877f2","f"],x:["#000","X"],snapchat:["#e6a800","SC"],discord:["#5865f2","DC"],twitch:["#9146ff","TW"],github:["#24292f","GH"],website:["#3d7bff","WWW"]};
+var JOIN = {telegram:1, whatsapp:1, discord:1};
+function icon(p) {
+  if (ICONS.hasOwnProperty(p)) return ICONS[p];
+  var b = BADGE.hasOwnProperty(p) ? BADGE[p] : BADGE.website;
+  return '<svg viewBox="0 0 28 28" width="28" height="28"><circle cx="14" cy="14" r="13" fill="' + b[0] + '"/><text x="14" y="18" text-anchor="middle" font-size="' + (b[1].length > 2 ? 8 : 11) + '" font-weight="700" fill="#fff" font-family="sans-serif">' + b[1] + '</text></svg>';
+}
+var go = document.getElementById("go");
+var cnt = document.getElementById("cnt");
+var lead = document.getElementById("lead");
+document.getElementById("logo").onerror = function () { this.style.display = "none"; };
+
+function build() {
+  var list = document.getElementById("list");
+  CH.forEach(function (c, i) {
+    var row = document.createElement("div");
+    row.className = "ch";
+    var img = document.createElement("img");
+    img.alt = c.n;
+    img.onerror = function () { img.style.visibility = "hidden"; };
+    if (c.img) img.src = c.img; else img.style.visibility = "hidden";
+    var name = document.createElement("div");
+    name.className = "n";
+    name.textContent = c.n;
+    var ic = document.createElement("span");
+    ic.className = "pi";
+    ic.setAttribute("role", "img");
+    ic.setAttribute("aria-label", c.p);
+    ic.innerHTML = icon(c.p);
+    if (c.icon) {
+      var pic = document.createElement("img");
+      pic.alt = c.p;
+      pic.onload = function () { ic.innerHTML = ""; ic.appendChild(pic); };
+      pic.src = c.icon;
+    }
+    name.appendChild(ic);
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.textContent = JOIN[c.p] ? "انضم" : "اشترك";
+    row.append(img, name, btn);
+    list.appendChild(row);
+    c.row = row; c.btn = btn;
+    btn.onclick = function () {
+      if (done[i] || row.classList.contains("wait")) return;
+      window.open(c.url, "_blank", "noopener");
+      row.classList.add("wait");
+      var t = WAIT;
+      btn.textContent = "جارٍ التحقق… " + t;
+      var timer = setInterval(function () {
+        t--;
+        if (t > 0) { btn.textContent = "جارٍ التحقق… " + t; return; }
+        clearInterval(timer);
+        row.classList.remove("wait");
+        done[i] = true;
+        try { localStorage.setItem(KEY, JSON.stringify(done)); } catch (e) {}
+        render();
+      }, 1000);
+    };
+  });
+}
+function render() {
+  var n = 0;
+  CH.forEach(function (c, i) {
+    if (done[i]) { n++; c.row.classList.add("done"); c.btn.textContent = "تم الاشتراك"; }
+  });
+  document.getElementById("fill").style.width = (CH.length ? n / CH.length * 100 : 0) + "%";
+  cnt.textContent = "تم " + n + " من " + CH.length;
+  go.classList.toggle("on", CH.length > 0 && n === CH.length);
+}
+go.onclick = function () {
+  if (!DATA || !go.classList.contains("on")) { cnt.textContent = "اشترك في كل القنوات أولاً"; return; }
+  fetch("/api/dl", {method: "POST", headers: {"content-type": "application/json"}, body: JSON.stringify({id: ID, code: document.getElementById("code").value})})
+    .then(function (r) { return r.json().then(function (j) { return {ok: r.ok, j: j}; }); })
+    .then(function (x) { if (x.ok) location.href = x.j.url; else cnt.textContent = "كلمة السر غير صحيحة"; })
+    .catch(function () { cnt.textContent = "حدث خطأ، حاول مرة أخرى"; });
+};
+fetch("/api/page/" + ID)
+  .then(function (r) { return r.ok ? r.json() : Promise.reject(); })
+  .then(function (d) {
+    DATA = d; CH = d.channels || [];
+    try { done = JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { done = []; }
+    while (done.length < CH.length) done.push(false);
+    document.title = d.title;
+    lead.textContent = "لتحميل «" + d.title + "» اشترك في القنوات" + (d.locked ? " ثم أدخل كلمة السر" : "");
+    if (d.locked) document.getElementById("code").style.display = "block";
+    build(); render();
+  })
+  .catch(function () { lead.textContent = "هذه الصفحة غير موجودة"; go.style.display = "none"; });
+</script>
+</body>
+</html>

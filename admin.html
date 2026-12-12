@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>لوحة التحكم</title>
+<style>
+body{margin:0;background:#02030a;color:#d6e4ff;font-family:system-ui,"Segoe UI",Tahoma,sans-serif;padding:20px 16px 48px}
+main{max-width:460px;margin:0 auto}
+h1{font-size:22px;margin:0 0 16px}h2{font-size:16px;margin:24px 0 10px}
+input,select{width:100%;background:#080d22;border:1.5px solid #16255e;border-radius:12px;color:#d6e4ff;padding:11px;font:inherit;margin-bottom:8px}
+button{border:0;border-radius:999px;padding:11px 18px;font:inherit;font-weight:700;color:#fff;background:linear-gradient(135deg,#3d7bff,#1f4fd8);cursor:pointer}
+button.g{background:#16255e}button.r{background:#7a1830;padding:7px 14px}
+.box{background:#080d22;border:1.5px solid #16255e;border-radius:18px;padding:12px;margin-bottom:10px}
+.m{color:#7f93cc;font-size:13px;margin:0 0 8px}
+#out{word-break:break-all;color:#35e0a1;margin-top:12px}
+.it{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;word-break:break-all;font-size:14px}
+</style>
+</head>
+<body>
+<main>
+  <h1>لوحة التحكم</h1>
+  <input id="adm" type="password" placeholder="كلمة سر لوحة التحكم" autocomplete="off">
+
+  <h2>صفحة تحميل جديدة</h2>
+  <input id="title" placeholder="اسم التطبيق">
+  <input id="apk" placeholder="رابط ملف APK" dir="ltr">
+  <input id="code" placeholder="كود التحميل (كلمة السر)، اتركه فارغاً بدون كود">
+
+  <h2>القنوات</h2>
+  <p class="m">الصورة: اكتب اسم الملف من المستودع مثل ch1.jpg أو رابط صورة مباشر. الأيقونة اختيارية.</p>
+  <div id="chs"></div>
+  <button class="g" id="add" type="button">إضافة قناة</button>
+  <br><br>
+  <button id="create" type="button">إنشاء الصفحة</button>
+  <div id="out"></div>
+
+  <h2>الصفحات السابقة</h2>
+  <div id="list"></div>
+  <button class="g" id="reload" type="button">تحديث القائمة</button>
+</main>
+<script>
+var PL = [["youtube","يوتيوب"],["telegram","تيليجرام"],["whatsapp","واتساب"],["instagram","انستجرام"],["tiktok","تيك توك"],["facebook","فيسبوك"],["x","إكس"],["snapchat","سناب شات"],["discord","ديسكورد"],["twitch","تويتش"],["github","جيت هاب"],["website","موقع"]];
+var adm = document.getElementById("adm");
+try { adm.value = sessionStorage.getItem("adm") || ""; } catch (e) {}
+var out = document.getElementById("out");
+
+function api(path, body) {
+  try { sessionStorage.setItem("adm", adm.value); } catch (e) {}
+  return fetch(path, {method: body ? "POST" : "GET", headers: {"x-admin": adm.value, "content-type": "application/json"}, body: body ? JSON.stringify(body) : undefined})
+    .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(r.status === 401 ? "كلمة سر لوحة التحكم غير صحيحة" : "حدث خطأ"); return j; }); });
+}
+function field(ph, cls, dir) {
+  var i = document.createElement("input");
+  i.placeholder = ph; i.className = cls;
+  if (dir) i.dir = dir;
+  return i;
+}
+function addCh() {
+  var b = document.createElement("div"); b.className = "box";
+  var sel = document.createElement("select"); sel.className = "p";
+  PL.forEach(function (p) { var o = document.createElement("option"); o.value = p[0]; o.textContent = p[1]; sel.appendChild(o); });
+  var rm = document.createElement("button"); rm.className = "r"; rm.type = "button"; rm.textContent = "حذف القناة";
+  rm.onclick = function () { b.remove(); };
+  b.append(sel, field("اسم القناة", "n"), field("رابط القناة", "u", "ltr"), field("صورة القناة", "i", "ltr"), field("صورة الأيقونة (اختياري)", "c", "ltr"), rm);
+  document.getElementById("chs").appendChild(b);
+}
+function val(b, c) { return b.querySelector("." + c).value.trim(); }
+
+document.getElementById("add").onclick = addCh;
+addCh();
+
+document.getElementById("create").onclick = function () {
+  var chs = Array.prototype.map.call(document.querySelectorAll("#chs .box"), function (b) {
+    var o = {p: val(b, "p"), n: val(b, "n"), url: val(b, "u"), img: val(b, "i")};
+    var c = val(b, "c"); if (c) o.icon = c;
+    return o;
+  });
+  var title = document.getElementById("title").value.trim(), apk = document.getElementById("apk").value.trim();
+  if (!title || !apk || !chs.length || chs.some(function (c) { return !c.n || !c.url; })) { out.textContent = "أكمل اسم التطبيق ورابط الـ APK وبيانات كل قناة"; return; }
+  out.textContent = "جارٍ الإنشاء…";
+  api("/api/admin/create", {title: title, apk: apk, code: document.getElementById("code").value, channels: chs})
+    .then(function (j) { out.textContent = "رابط الصفحة: " + location.origin + "/p/" + j.id; load(); })
+    .catch(function (e) { out.textContent = e.message; });
+};
+
+function load() {
+  var list = document.getElementById("list");
+  api("/api/admin/list").then(function (j) {
+    list.textContent = "";
+    if (!j.items.length) { list.textContent = "لا توجد صفحات بعد"; return; }
+    j.items.forEach(function (it) {
+      var row = document.createElement("div"); row.className = "it box";
+      var t = document.createElement("span"); t.textContent = it.title + " : " + location.origin + "/p/" + it.id;
+      var d = document.createElement("button"); d.className = "r"; d.type = "button"; d.textContent = "حذف";
+      d.onclick = function () { if (confirm("حذف هذه الصفحة؟")) api("/api/admin/delete", {id: it.id}).then(load); };
+      row.append(t, d); list.appendChild(row);
+    });
+  }).catch(function (e) { list.textContent = e.message; });
+}
+document.getElementById("reload").onclick = load;
+</script>
+</body>
+</html>
